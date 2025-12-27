@@ -269,7 +269,12 @@ else:
 
 
 @help.handle()
-async def help_handle():
+async def help_handle(target: Target = Depends(get_target)):
+    if not target:
+        return
+    parent_id = target.parent_id or target.id
+    if disable_parent_data.is_disabled(parent_id):
+        return
     await help.finish(__plugin_meta__.usage)
 
 
@@ -277,7 +282,11 @@ async def help_handle():
 async def bind_handle(
     event: Event, target: Target = Depends(get_target), cmd_arg: Message = CommandArg()
 ):
+    if not target:
+        return
     parent_id = target.parent_id or target.id
+    if disable_parent_data.is_disabled(parent_id):
+        return
 
     arg = cmd_arg.extract_plain_text()
 
@@ -305,7 +314,11 @@ async def bind_handle(
 
 @unbind.handle()
 async def unbind_handle(event: Event, target: Target = Depends(get_target)):
+    if not target:
+        return
     parent_id = target.parent_id or target.id
+    if disable_parent_data.is_disabled(parent_id):
+        return
     user_id = event.get_user_id()
 
     if bind_data.get(parent_id, user_id) is not None:
@@ -324,7 +337,11 @@ async def info_handle(
     target: Target = Depends(get_target),
     arg: Message = CommandArg(),
 ):
+    if not target:
+        return
     parent_id = target.parent_id or target.id
+    if disable_parent_data.is_disabled(parent_id):
+        return
 
     uni_arg = await UniMessage.generate(message=arg, event=event, bot=bot)
     at = uni_arg[At]
@@ -428,6 +445,11 @@ async def update_parent_info_handle(
     target: Target = Depends(get_target),
     arg: Message = CommandArg(),
 ):
+    if not target:
+        return
+    parent_id = target.parent_id or target.id
+    if disable_parent_data.is_disabled(parent_id):
+        return
     msg = await UniMessage.generate(message=arg, event=event, bot=bot)
     info = {}
     for seg in msg:
@@ -439,7 +461,7 @@ async def update_parent_info_handle(
     if "avatar" not in info or "name" not in info:
         await update_parent_info.finish("文本中应包含图片和文字")
 
-    parent_data.update(target.parent_id or target.id, info["avatar"], info["name"])
+    parent_data.update(parent_id, info["avatar"], info["name"])
     await update_parent_info.finish("更新成功")
 
 
@@ -450,7 +472,7 @@ async def enable_handle(target: Target = Depends(get_target)):
     disable_parent_data.remove(parent_id)
     disable_parent_data.save()
 
-    await enable.finish("已启用 Steam 播报")
+    await enable.finish("已启用本群 Steam 功能")
 
 
 @disable.handle()
@@ -460,14 +482,18 @@ async def disable_handle(target: Target = Depends(get_target)):
     disable_parent_data.add(parent_id)
     disable_parent_data.save()
 
-    await disable.finish("已禁用 Steam 播报")
+    await disable.finish("已禁用本群 Steam 功能")
 
 
 @set_nickname.handle()
 async def set_nickname_handle(
     event: Event, target: Target = Depends(get_target), cmd_arg: Message = CommandArg()
 ):
+    if not target:
+        return
     parent_id = target.parent_id or target.id
+    if disable_parent_data.is_disabled(parent_id):
+        return
 
     nickname = cmd_arg.extract_plain_text().strip()
 
